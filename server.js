@@ -15,12 +15,16 @@ let latestDonation = null;
 ========================================================= */
 
 app.get("/", (req, res) => {
-    res.send("SePay Webhook + TikTok Donate Overlay đang hoạt động!");
+
+    res.send(
+        "SePay Webhook + TikTok Donate Overlay đang hoạt động!"
+    );
+
 });
 
 
 /* =========================================================
-   OVERLAY CHO OBS
+   OVERLAY CHO OBS / TIKTOK STUDIO
 ========================================================= */
 
 app.get("/overlay", (req, res) => {
@@ -34,7 +38,8 @@ app.get("/overlay", (req, res) => {
 
 <meta charset="UTF-8">
 
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
 
 <title>TikTok Donate Overlay</title>
 
@@ -58,7 +63,10 @@ body {
 
     background: transparent;
 
-    font-family: Arial, Helvetica, sans-serif;
+    font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
 
 }
 
@@ -86,9 +94,11 @@ body {
 
     text-align: center;
 
-    background: rgba(0, 0, 0, 0.88);
+    background:
+        rgba(0, 0, 0, 0.88);
 
-    border: 3px solid #00ff66;
+    border:
+        3px solid #00ff66;
 
     border-radius: 22px;
 
@@ -96,9 +106,11 @@ body {
 
         0 0 20px #00ff66,
 
-        0 0 45px rgba(0, 255, 100, 0.6),
+        0 0 45px
+        rgba(0, 255, 100, 0.6),
 
-        0 0 80px rgba(0, 255, 100, 0.3);
+        0 0 80px
+        rgba(0, 255, 100, 0.3);
 
     color: white;
 
@@ -108,9 +120,13 @@ body {
 
     transition:
 
-        transform 0.45s cubic-bezier(.17,.67,.3,1.3),
+        transform
+        0.45s
+        cubic-bezier(.17,.67,.3,1.3),
 
-        opacity 0.4s ease;
+        opacity
+        0.4s
+        ease;
 
     z-index: 999999;
 
@@ -148,9 +164,11 @@ body {
 
     text-shadow:
 
-        0 0 8px rgba(255, 215, 0, 0.8),
+        0 0 8px
+        rgba(255, 215, 0, 0.8),
 
-        0 0 18px rgba(255, 215, 0, 0.4);
+        0 0 18px
+        rgba(255, 215, 0, 0.4);
 
 }
 
@@ -173,7 +191,8 @@ body {
 
         0 0 10px #00ff55,
 
-        0 0 25px rgba(0, 255, 85, 0.7);
+        0 0 25px
+        rgba(0, 255, 85, 0.7);
 
 }
 
@@ -201,7 +220,11 @@ body {
 
 #popup.show {
 
-    animation: popupGlow 1.2s infinite alternate;
+    animation:
+        popupGlow
+        1.2s
+        infinite
+        alternate;
 
 }
 
@@ -214,7 +237,8 @@ body {
 
             0 0 20px #00ff66,
 
-            0 0 45px rgba(0, 255, 100, 0.5);
+            0 0 45px
+            rgba(0, 255, 100, 0.5);
 
     }
 
@@ -224,7 +248,8 @@ body {
 
             0 0 30px #00ff66,
 
-            0 0 70px rgba(0, 255, 100, 0.8);
+            0 0 70px
+            rgba(0, 255, 100, 0.8);
 
     }
 
@@ -239,7 +264,7 @@ body {
 
 
 <!-- =====================================================
-     POPUP
+     POPUP DONATE
 ===================================================== -->
 
 <div id="popup">
@@ -285,44 +310,287 @@ let popupTimer = null;
 
 
 /* =========================================================
+   TÌM GIỌNG TIẾNG VIỆT
+========================================================= */
+
+let vietnameseVoice = null;
+
+
+function loadVietnameseVoice() {
+
+    const voices =
+        window.speechSynthesis.getVoices();
+
+
+    if (!voices || voices.length === 0) {
+
+        return;
+
+    }
+
+
+    /* Ưu tiên giọng Việt */
+
+    vietnameseVoice =
+        voices.find(
+            voice =>
+                voice.lang &&
+                voice.lang
+                    .toLowerCase()
+                    .startsWith("vi")
+        );
+
+
+    /* Nếu không có giọng Việt
+       thì dùng giọng mặc định */
+
+    if (vietnameseVoice) {
+
+        console.log(
+            "Đã tìm thấy giọng tiếng Việt:",
+            vietnameseVoice.name
+        );
+
+    } else {
+
+        console.log(
+            "Không tìm thấy giọng tiếng Việt, dùng giọng mặc định."
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   LOAD VOICE
+========================================================= */
+
+loadVietnameseVoice();
+
+
+if (
+    "speechSynthesis" in window
+) {
+
+    window.speechSynthesis
+        .addEventListener(
+            "voiceschanged",
+            loadVietnameseVoice
+        );
+
+}
+
+
+/* =========================================================
+   ĐỌC DONATE
+========================================================= */
+
+function speakDonation(
+    amount,
+    content
+) {
+
+    try {
+
+        if (
+            !("speechSynthesis" in window)
+        ) {
+
+            console.log(
+                "Trình duyệt không hỗ trợ giọng đọc."
+            );
+
+            return;
+
+        }
+
+
+        /* ---------------------------------------------
+           DỪNG CÂU ĐỌC CŨ
+        --------------------------------------------- */
+
+        window.speechSynthesis.cancel();
+
+
+        /* ---------------------------------------------
+           XỬ LÝ SỐ TIỀN
+        --------------------------------------------- */
+
+        const numericAmount =
+            Number(amount || 0);
+
+
+        const formattedAmount =
+            numericAmount
+                .toLocaleString("vi-VN");
+
+
+        /* ---------------------------------------------
+           NỘI DUNG
+        --------------------------------------------- */
+
+        const donationContent =
+            content ||
+            "Cảm ơn bạn rất nhiều";
+
+
+        /* ---------------------------------------------
+           CÂU ĐỌC
+        --------------------------------------------- */
+
+        const speechText =
+
+            "Cảm ơn bạn đã donate " +
+
+            formattedAmount +
+
+            " đồng. " +
+
+            "Nội dung chuyển khoản: " +
+
+            donationContent;
+
+
+        console.log(
+            "Đang đọc:",
+            speechText
+        );
+
+
+        /* ---------------------------------------------
+           TẠO GIỌNG ĐỌC
+        --------------------------------------------- */
+
+        const speech =
+            new SpeechSynthesisUtterance(
+                speechText
+            );
+
+
+        /* ---------------------------------------------
+           NGÔN NGỮ
+        --------------------------------------------- */
+
+        speech.lang =
+            "vi-VN";
+
+
+        /* ---------------------------------------------
+           CHỌN GIỌNG VIỆT
+        --------------------------------------------- */
+
+        if (vietnameseVoice) {
+
+            speech.voice =
+                vietnameseVoice;
+
+        }
+
+
+        /* ---------------------------------------------
+           TỐC ĐỘ
+        --------------------------------------------- */
+
+        speech.rate =
+            0.95;
+
+
+        /* ---------------------------------------------
+           CAO ĐỘ
+        --------------------------------------------- */
+
+        speech.pitch =
+            1;
+
+
+        /* ---------------------------------------------
+           ÂM LƯỢNG
+        --------------------------------------------- */
+
+        speech.volume =
+            1;
+
+
+        /* ---------------------------------------------
+           ĐỌC
+        --------------------------------------------- */
+
+        window.speechSynthesis.speak(
+            speech
+        );
+
+
+    } catch (error) {
+
+        console.log(
+            "Lỗi giọng đọc:",
+            error
+        );
+
+    }
+
+}
+
+
+/* =========================================================
    HIỆN POPUP
 ========================================================= */
 
-function showDonation(amount, content) {
+function showDonation(
+    amount,
+    content,
+    speak = true
+) {
 
     const amountElement =
-        document.getElementById("amount");
+        document.getElementById(
+            "amount"
+        );
+
 
     const contentElement =
-        document.getElementById("content");
+        document.getElementById(
+            "content"
+        );
+
 
     const popup =
-        document.getElementById("popup");
+        document.getElementById(
+            "popup"
+        );
 
 
-    /* -------------------------
+    /* =====================================================
        SỐ TIỀN
-    ------------------------- */
+    ===================================================== */
 
     amountElement.innerText =
+
         Number(amount || 0)
-            .toLocaleString("vi-VN") + "đ";
+            .toLocaleString("vi-VN")
+
+        + "đ";
 
 
-    /* -------------------------
+    /* =====================================================
        NỘI DUNG
-    ------------------------- */
+    ===================================================== */
 
     contentElement.innerText =
+
         content ||
+
         "Cảm ơn bạn rất nhiều ❤️";
 
 
-    /* -------------------------
+    /* =====================================================
        HIỆN POPUP
-    ------------------------- */
+    ===================================================== */
 
-    popup.classList.remove("show");
+    popup.classList.remove(
+        "show"
+    );
 
 
     /* Cho animation chạy lại */
@@ -330,29 +598,53 @@ function showDonation(amount, content) {
     void popup.offsetWidth;
 
 
-    popup.classList.add("show");
+    popup.classList.add(
+        "show"
+    );
 
 
-    /* -------------------------
-       XÓA TIMER CŨ
-    ------------------------- */
+    /* =====================================================
+       ĐỌC GIỌNG NÓI
+    ===================================================== */
 
-    if (popupTimer) {
+    if (speak) {
 
-        clearTimeout(popupTimer);
+        speakDonation(
+            amount,
+            content
+        );
 
     }
 
 
-    /* -------------------------
+    /* =====================================================
+       XÓA TIMER CŨ
+    ===================================================== */
+
+    if (popupTimer) {
+
+        clearTimeout(
+            popupTimer
+        );
+
+    }
+
+
+    /* =====================================================
        ẨN SAU 7 GIÂY
-    ------------------------- */
+    ===================================================== */
 
-    popupTimer = setTimeout(() => {
+    popupTimer =
+        setTimeout(
+            () => {
 
-        popup.classList.remove("show");
+                popup.classList.remove(
+                    "show"
+                );
 
-    }, 7000);
+            },
+            7000
+        );
 
 }
 
@@ -366,6 +658,7 @@ async function checkDonation() {
     try {
 
         const response =
+
             await fetch(
                 "/api/donation?_=" +
                 Date.now()
@@ -383,9 +676,14 @@ async function checkDonation() {
             await response.json();
 
 
-        /* Không có donate */
+        /* =================================================
+           KHÔNG CÓ DONATE
+        ================================================= */
 
-        if (!data || !data.id) {
+        if (
+            !data ||
+            !data.id
+        ) {
 
             return;
 
@@ -395,7 +693,8 @@ async function checkDonation() {
         /* =================================================
            LẦN KIỂM TRA ĐẦU TIÊN
 
-           Không hiện donate cũ khi OBS vừa mở.
+           Không hiện và không đọc
+           giao dịch cũ khi mở overlay.
         ================================================= */
 
         if (firstCheck) {
@@ -403,7 +702,13 @@ async function checkDonation() {
             lastId =
                 String(data.id);
 
-            firstCheck = false;
+            firstCheck =
+                false;
+
+            console.log(
+                "Đã bỏ qua donate cũ:",
+                data.id
+            );
 
             return;
 
@@ -415,8 +720,10 @@ async function checkDonation() {
         ================================================= */
 
         if (
+
             String(data.id) ===
             String(lastId)
+
         ) {
 
             return;
@@ -433,16 +740,30 @@ async function checkDonation() {
 
 
         console.log(
+            "================================"
+        );
+
+        console.log(
             "DONATE MỚI:",
             data
         );
 
+        console.log(
+            "================================"
+        );
+
+
+        /* =================================================
+           HIỆN POPUP + ĐỌC
+        ================================================= */
 
         showDonation(
 
             data.amount,
 
-            data.content
+            data.content,
+
+            true
 
         );
 
@@ -484,32 +805,40 @@ checkDonation();
 
    /overlay?test=1
 
-   để test popup mà không cần donate thật.
+   để test popup + giọng đọc
+   mà không cần chuyển khoản thật.
 ========================================================= */
 
 const urlParams =
+
     new URLSearchParams(
         window.location.search
     );
 
 
 const testMode =
+
     urlParams.get("test") === "1";
 
 
 if (testMode) {
 
-    setTimeout(() => {
+    setTimeout(
+        () => {
 
-        showDonation(
+            showDonation(
 
-            50000,
+                50000,
 
-            "Test donate - Anh Hùng Rơm ❤️"
+                "Test donate - Anh Hùng Rơm ❤️",
 
-        );
+                true
 
-    }, 1500);
+            );
+
+        },
+        1500
+    );
 
 }
 
@@ -529,13 +858,16 @@ if (testMode) {
    API CHO OVERLAY
 ========================================================= */
 
-app.get("/api/donation", (req, res) => {
+app.get(
+    "/api/donation",
+    (req, res) => {
 
-    res.json(
-        latestDonation || {}
-    );
+        res.json(
+            latestDonation || {}
+        );
 
-});
+    }
+);
 
 
 /* =========================================================
@@ -559,16 +891,21 @@ app.post(
             ================================================= */
 
             const body =
-                req.body.toString("utf8");
+                req.body.toString(
+                    "utf8"
+                );
 
 
             if (!body) {
 
-                return res.status(400).json({
+                return res.status(
+                    400
+                ).json({
 
                     success: false,
 
-                    message: "Empty body"
+                    message:
+                        "Empty body"
 
                 });
 
@@ -580,6 +917,7 @@ app.post(
             ================================================= */
 
             const signature =
+
                 req.headers[
                     "x-sepay-signature"
                 ] || "";
@@ -590,10 +928,13 @@ app.post(
             ================================================= */
 
             const timestamp =
+
                 Number(
+
                     req.headers[
                         "x-sepay-timestamp"
                     ] || 0
+
                 );
 
 
@@ -602,7 +943,9 @@ app.post(
             ================================================= */
 
             const secret =
-                process.env.SEPAY_WEBHOOK_SECRET;
+
+                process.env
+                    .SEPAY_WEBHOOK_SECRET;
 
 
             if (!secret) {
@@ -612,7 +955,9 @@ app.post(
                 );
 
 
-                return res.status(500).json({
+                return res.status(
+                    500
+                ).json({
 
                     success: false,
 
@@ -635,8 +980,10 @@ app.post(
                 !timestamp ||
 
                 Math.abs(
+
                     Date.now() / 1000 -
                     timestamp
+
                 ) > 300
 
             ) {
@@ -646,7 +993,9 @@ app.post(
                 );
 
 
-                return res.status(401).json({
+                return res.status(
+                    401
+                ).json({
 
                     success: false,
 
@@ -685,11 +1034,17 @@ app.post(
             ================================================= */
 
             const receivedBuffer =
-                Buffer.from(signature);
+
+                Buffer.from(
+                    signature
+                );
 
 
             const expectedBuffer =
-                Buffer.from(expected);
+
+                Buffer.from(
+                    expected
+                );
 
 
             if (
@@ -712,7 +1067,9 @@ app.post(
                 );
 
 
-                return res.status(401).json({
+                return res.status(
+                    401
+                ).json({
 
                     success: false,
 
@@ -816,7 +1173,8 @@ app.post(
                     "",
 
                 time:
-                    new Date().toISOString()
+                    new Date()
+                        .toISOString()
 
             };
 
@@ -842,7 +1200,9 @@ app.post(
                TRẢ KẾT QUẢ CHO SEPAY
             ================================================= */
 
-            return res.status(200).json({
+            return res.status(
+                200
+            ).json({
 
                 success: true
 
@@ -859,7 +1219,9 @@ app.post(
             );
 
 
-            return res.status(500).json({
+            return res.status(
+                500
+            ).json({
 
                 success: false,
 
@@ -880,7 +1242,9 @@ app.post(
 ========================================================= */
 
 const PORT =
-    process.env.PORT || 3000;
+
+    process.env.PORT ||
+    3000;
 
 
 app.listen(
@@ -892,7 +1256,9 @@ app.listen(
     () => {
 
         console.log(
+
             `Server running on port ${PORT}`
+
         );
 
     }
